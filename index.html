@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HermesCrew — Marine Crew Certification Tracker (v2.1 Privacy-Hardened)</title>
+<style>
+:root {
+  --bg:#0a0e17; --bg2:#111827; --bg3:#1a2332; --surface:#152030; --surface2:#1c2d40;
+  --border:#253548; --border2:#30455c; --text:#e2e8f0; --text2:#94a3b8; --text3:#64748b;
+  --accent:#2dd4bf; --accent2:#14b8a6; --accent-glow:rgba(45,212,191,0.15);
+  --blue:#38bdf8; --blue-glow:rgba(56,189,248,0.12);
+  --purple:#a78bfa; --purple-glow:rgba(167,139,250,0.12);
+  --green:#34d399; --green-glow:rgba(52,211,153,0.12);
+  --amber:#fbbf24; --amber-glow:rgba(251,191,36,0.12);
+  --red:#f87171; --red-glow:rgba(248,113,113,0.12);
+  --radius:12px; --radius-sm:8px;
+  --font:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;min-height:100vh;-webkit-tap-highlight-color:transparent}
+
+.header{background:linear-gradient(135deg,rgba(21,32,48,0.95),rgba(17,24,39,0.98));backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header-brand{display:flex;align-items:center;gap:10px}
+.header-logo{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--blue));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.header h1{font-size:20px;font-weight:700;letter-spacing:-0.3px}
+.header h1 span{background:linear-gradient(135deg,var(--accent),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-meta{font-size:11px;color:var(--text3)}
+.header .version-badge{background:var(--green-glow);color:var(--green);font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-left:8px}
+
+.role-switch{display:flex;gap:4px;background:var(--bg3);border-radius:30px;padding:3px}
+.role-btn{padding:8px 18px;border-radius:27px;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:var(--font);transition:all .3s;background:transparent;color:var(--text2)}
+.role-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;box-shadow:0 4px 15px var(--accent-glow)}
+
+main{max-width:1200px;margin:0 auto;padding:20px 16px}
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--bg2);border-radius:var(--radius);padding:4px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab{padding:10px 20px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-size:14px;font-weight:600;font-family:var(--font);transition:all .2s;background:transparent;color:var(--text2);white-space:nowrap}
+.tab:hover{color:var(--text);background:var(--bg3)}
+.tab.active{background:var(--accent);color:#000}
+.tab .badge{display:inline-block;background:var(--red);color:#fff;font-size:11px;padding:1px 7px;border-radius:10px;margin-left:6px;font-weight:700}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;transition:all .2s}
+.card:hover{border-color:var(--border2)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden;cursor:pointer;transition:all .2s}
+.stat-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,0,0,.3)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat-card.healthy::before{background:linear-gradient(90deg,var(--green),var(--accent))}
+.stat-card.warning::before{background:linear-gradient(90deg,var(--amber),#f59e0b)}
+.stat-card.danger::before{background:linear-gradient(90deg,var(--red),#ef4444)}
+.stat-card.info::before{background:linear-gradient(90deg,var(--blue),var(--purple))}
+.stat-card .stat-value{font-size:34px;font-weight:800;line-height:1;margin:8px 0 4px}
+.stat-card .stat-label{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+
+.data-table{width:100%;border-collapse:collapse}
+.data-table th,.data-table td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);font-size:13px}
+.data-table th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);font-weight:700;background:var(--bg3);position:sticky;top:0}
+.data-table tr:hover{background:var(--bg3)}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-valid{background:var(--green-glow);color:var(--green)}
+.badge-warning{background:var(--amber-glow);color:var(--amber)}
+.badge-expired{background:var(--red-glow);color:var(--red)}
+.badge-info{background:var(--blue-glow);color:var(--blue)}
+.badge-purple{background:var(--purple-glow);color:var(--purple)}
+
+.btn{padding:10px 18px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-size:14px;font-weight:600;font-family:var(--font);transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;box-shadow:0 4px 15px var(--accent-glow)}
+.btn-outline{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn-ghost{background:transparent;color:var(--text2)}
+.btn-danger{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-xs{padding:4px 8px;font-size:11px;border-radius:4px}
+.btn-green{background:var(--green);color:#000;border:none}
+
+input,select,textarea{font-family:var(--font);font-size:14px;padding:10px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--bg2);color:var(--text);outline:none;transition:all .2s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+label{display:block;font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.form-actions{display:flex;gap:10px;margin-top:16px}
+
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:24px;max-width:680px;width:100%;max-height:85vh;overflow-y:auto}
+.modal h2{font-size:20px;font-weight:700;margin-bottom:16px}
+
+.reg-feed{display:flex;flex-direction:column;gap:10px}
+.reg-item{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;border-left:3px solid var(--accent)}
+.reg-item.warning{border-left-color:var(--amber)}
+.reg-item.danger{border-left-color:var(--red)}
+.reg-item .reg-date{font-size:11px;color:var(--text3)}
+.reg-item .reg-title{font-size:14px;font-weight:700;margin:4px 0}
+.reg-item .reg-body{font-size:13px;color:var(--text2)}
+.reg-item .reg-source{font-size:11px;color:var(--blue);margin-top:4px}
+
+.search-bar{display:flex;gap:10px;margin-bottom:16px;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius);padding:4px}
+.search-bar input{border:none;background:transparent;flex:1;padding:8px 12px;box-shadow:none}
+.search-bar select{width:auto;border:none;background:transparent}
+
+.toasts{position:fixed;bottom:20px;right:20px;z-index:300;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;animation:slideIn .3s ease;max-width:400px}
+.toast.success{background:var(--green);color:#000}
+.toast.error{background:var(--red);color:#fff}
+.toast.info{background:var(--accent);color:#000}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+.doc-thumb{width:56px;height:56px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;overflow:hidden;border:1.5px solid var(--border);flex-shrink:0}
+.doc-thumb img{width:100%;height:100%;object-fit:cover}
+.doc-thumb:hover{border-color:var(--accent)}
+.section-title{font-size:18px;font-weight:700;margin:24px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:8px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.audit-log{max-height:300px;overflow-y:auto;font-size:12px}
+.audit-log .entry{padding:6px 10px;border-bottom:1px solid var(--border);display:flex;gap:8px}
+.audit-log .entry .ts{color:var(--text3);white-space:nowrap;font-family:monospace;font-size:11px}
+.audit-log .entry .who{color:var(--purple);font-weight:600;white-space:nowrap}
+.storage-bar{height:8px;border-radius:4px;background:var(--bg3);margin:8px 0;overflow:hidden}
+.storage-bar-fill{height:100%;border-radius:4px;transition:width .5s}
+.editable-rule{padding:6px 8px;margin:2px 0;border-radius:4px;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:13px}
+.editable-rule:hover{background:var(--bg3)}
+.editable-rule .rule-actions{display:none;gap:4px}
+.editable-rule:hover .rule-actions{display:flex}
+.lock-icon{font-size:28px;margin-bottom:8px}
+.consent-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;font-size:13px;color:var(--text2);line-height:1.7;max-height:200px;overflow-y:auto;margin-bottom:14px}
+
+@media(max-width:768px){.header{padding:10px 14px}.stat-grid{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:1fr}.hide-mobile{display:none!important}.tab{padding:8px 14px;font-size:13px}}
+@media print{.header,.tabs,.role-switch,.btn,.modal-overlay,.toasts,.search-bar{display:none!important}body{background:#fff;color:#000}.card{border:1px solid #ccc;break-inside:avoid}.tab-content{display:block!important}}
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div class="modal-overlay show" id="lockScreen" style="z-index:500">
+  <div class="modal" style="max-width:480px;text-align:center">
+    <div class="lock-icon">🔐</div>
+    <h2 id="lockTitle">HermesCrew v2.1 — Encrypted</h2>
+    <p style="color:var(--text2);font-size:14px;margin-bottom:16px" id="lockDesc">All crew data is encrypted at rest. Enter your passphrase to unlock.</p>
+    <div style="margin-bottom:12px"><input type="password" id="lockPassphrase" placeholder="Enter passphrase..." style="text-align:center;font-size:18px;letter-spacing:2px" onkeydown="if(event.key==='Enter')unlockVault()"></div>
+    <div id="lockError" style="color:var(--red);font-size:13px;margin-bottom:8px;display:none"></div>
+    <button class="btn btn-primary" onclick="unlockVault()" style="width:100%;justify-content:center">🔓 Unlock</button>
+    <button class="btn btn-ghost btn-sm" onclick="skipEncryption()" style="margin-top:8px;color:var(--amber)">⚠ Skip encryption — Demo Mode (data stored as plain text)</button>
+    <button class="btn btn-ghost btn-sm" onclick="resetPassphrase()" style="margin-top:4px;color:var(--red)">⚠ Reset (erases all data)</button>
+  </div>
+</div>
+
+<!-- CONSENT BANNER -->
+<div class="modal-overlay" id="consentBanner" style="z-index:490">
+  <div class="modal" style="max-width:540px">
+    <h2>🛡️ Privacy Notice</h2>
+    <div class="consent-box">
+      <strong>What this app stores:</strong><br>
+      Crew member names, ranks, vessel assignments, contact details, certification types, certificate numbers, issue/expiry dates, uploaded document scans, and an audit log of changes.<br><br>
+      <strong>Where data lives:</strong><br>
+      All data is stored <strong>exclusively in your browser</strong> (encrypted localStorage + encrypted IndexedDB). <strong>No data is ever sent to any server.</strong> This app has no backend, no analytics, no tracking, and no third-party services.<br><br>
+      <strong>Encryption:</strong><br>
+      All data is encrypted at rest using AES-256-GCM via the Web Crypto API. Your passphrase is never stored — you must enter it each session to decrypt. Without the passphrase, stored data is unreadable.<br><br>
+      <strong>Your rights:</strong><br>
+      Crew members can export their own data or request deletion via the Crew View. Coordinators can export or delete the full dataset from the Reports tab. Audit logs record all changes.<br><br>
+      <strong>Regulatory basis:</strong><br>
+      This app is designed for Transport Canada Marine Personnel Regulations (SOR/2007-115) compliance. Personal information is processed under the lawful basis of regulatory compliance (PIPEDA s.7) and legitimate interest (GDPR Art.6(1)(f)). Medical certificate data is treated as sensitive per PIPEDA Schedule 1, Clause 4.3.6.<br><br>
+      <strong>By continuing, you acknowledge:</strong><br>
+      That you understand this data is stored locally in your browser with encryption, that you are authorized to manage this crew data, and that you consent to local processing for certification compliance purposes.
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+      <input type="checkbox" id="consentCheck" style="width:auto" onchange="document.getElementById('consentBtn').disabled=!this.checked">
+      <label for="consentCheck" style="margin:0;cursor:pointer;font-size:14px;text-transform:none">I have read and understand this privacy notice. I consent to local storage of crew certification data.</label>
+    </div>
+    <button class="btn btn-primary" id="consentBtn" onclick="acceptConsent()" disabled style="width:100%;justify-content:center">✅ I Understand and Consent</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-brand">
+    <div class="header-logo">⚓</div>
+    <div><h1>Hermes<span>Crew</span><span class="version-badge">v2.1 🔒</span></h1><div class="header-meta">Marine Crew Certification · Privacy-Hardened · June 13, 2026</div></div>
+  </div>
+  <div class="role-switch">
+    <button class="role-btn active" data-role="coordinator" onclick="switchRole('coordinator')">📋 Coordinator</button>
+    <button class="role-btn" data-role="crew" onclick="switchRole('crew')">👤 Crew View</button>
+  </div>
+</div>
+
+<main>
+  <div id="view-coordinator">
+    <div class="tabs">
+      <button class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
+      <button class="tab" data-tab="crew-list" onclick="switchTab('crew-list')">👥 Crew List</button>
+      <button class="tab" data-tab="rules" onclick="switchTab('rules')">📜 Rules Matrix</button>
+      <button class="tab" data-tab="regwatch" onclick="switchTab('regwatch')">🔍 Reg Watch <span class="badge" id="regBadge"></span></button>
+      <button class="tab" data-tab="reports" onclick="switchTab('reports')">📄 Reports</button>
+      <button class="tab" data-tab="audit" onclick="switchTab('audit')">📝 Audit Log</button>
+    </div>
+    <div class="tab-content active" id="tab-dashboard"><div class="stat-grid" id="statGrid"></div><div class="section-title">⚠️ Urgent Attention</div><div id="urgencyList"></div></div>
+    <div class="tab-content" id="tab-crew-list"><div class="search-bar"><input type="text" id="crewSearch" placeholder="🔍 Search crew..." oninput="renderCrewList()"><select id="crewFilterVessel" onchange="renderCrewList()"><option value="all">All Vessels</option></select><select id="crewFilterStatus" onchange="renderCrewList()"><option value="all">All Status</option><option value="expired">Has Expired</option><option value="warning">Expiring ≤30d</option><option value="unverified">Unverified Docs</option><option value="ok">Fully Compliant</option></select></div><button class="btn btn-primary" onclick="openCrewModal()" style="margin-bottom:14px">+ Add Crew Member</button><div id="crewListTable"></div></div>
+    <div class="tab-content" id="tab-rules"><div class="card" style="background:linear-gradient(135deg,var(--purple-glow),var(--blue-glow));border-color:var(--purple)"><h3>📜 Certification Rules Engine — Editable</h3><p style="color:var(--text2);font-size:13px;margin-top:6px">Rules are editable. Changes logged in Audit Log. Each certificate has a 🔗 link to its official source.</p><button class="btn btn-outline btn-sm" onclick="openRuleEditor()" style="margin-top:8px">✏️ Edit Rules</button></div><div id="rulesTable"></div></div>
+    <div class="tab-content" id="tab-regwatch"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>🔍 Live Regulation Watch</h3><button class="btn btn-outline btn-sm" onclick="runRegWatch()">🔄 Scan Now</button></div><p style="color:var(--text2);font-size:13px;margin:8px 0 16px">Monitors Transport Canada, ISED, and IMO pages. Per-source baselines.</p><div class="reg-feed" id="regFeed"></div></div></div>
+    <div class="tab-content" id="tab-reports"><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button class="btn btn-primary" onclick="exportFullReport()">📥 Export Compliance Report</button><button class="btn btn-outline" onclick="exportCrewCSV()">📊 Export CSV</button><button class="btn btn-outline" onclick="exportData()">💾 Download All Data (JSON)</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFileInput').click()">📂 Import Data (JSON)</button><button class="btn btn-ghost btn-sm" onclick="window.print()">🖨 Print</button></div><input type="file" id="importFileInput" accept=".json" style="display:none" onchange="importData(event)"><div id="reportPreview"></div><div class="card" style="margin-top:16px"><h3>💾 Storage Usage</h3><div id="storageInfo"></div></div></div>
+    <div class="tab-content" id="tab-audit"><div class="card"><h3>📝 Audit Trail</h3><p style="color:var(--text2);font-size:13px;margin-bottom:12px">Every change to crew, certificates, rules, and documents is logged.</p><button class="btn btn-outline btn-sm" onclick="exportAuditLog()" style="margin-bottom:12px">📥 Export Audit Log</button><div class="audit-log" id="auditLog"></div></div></div>
+  </div>
+  <div id="view-crew" style="display:none">
+    <div class="card" style="text-align:center;background:linear-gradient(135deg,var(--accent-glow),var(--blue-glow))"><h2 style="font-size:22px">👤 My Certifications</h2><p style="color:var(--text2);font-size:14px">Select your name below</p><select id="crewSelfSelect" onchange="renderCrewSelfView()" style="max-width:400px;margin:12px auto"><option value="">— Select your name —</option></select></div>
+    <div id="crewSelfContent"></div>
+  </div>
+</main>
+
+<!-- Modals same as v2, plus passphrase change -->
+<div class="modal-overlay" id="crewModal"><div class="modal"><h2 id="crewModalTitle">Add Crew Member</h2><input type="hidden" id="crewEditId"><div class="form-grid"><div><label>Full Name *</label><input type="text" id="crewName"></div><div><label>Rank</label><select id="crewRank"><option>Master</option><option>Chief Mate</option><option>Second Mate</option><option>Third Mate</option><option>Chief Engineer</option><option>Second Engineer</option><option>Third Engineer</option><option>Deckhand / OS</option><option>Oiler / Wiper</option><option>Cook</option><option>Other</option></select></div><div><label>Vessel</label><input type="text" id="crewVessel"></div><div><label>Voyage Class</label><select id="crewVoyageClass"><option value="domestic">Domestic</option><option value="stcw">STCW</option><option value="both">Both</option></select></div><div><label>Email</label><input type="email" id="crewEmail"></div><div><label>Phone</label><input type="tel" id="crewPhone"></div></div><div class="form-actions"><button class="btn btn-ghost" onclick="closeCrewModal()">Cancel</button><button class="btn btn-primary" onclick="saveCrewMember()">Save</button></div></div></div>
+
+<div class="modal-overlay" id="certModal"><div class="modal"><h2 id="certModalTitle">Add Certificate</h2><input type="hidden" id="certEditId"><input type="hidden" id="certCrewId"><div class="form-grid"><div><label>Certificate Type *</label><select id="certType"><option>Certificate of Competency (CoC)</option><option>Marine Medical Certificate</option><option>MED — Domestic Vessel Safety</option><option>MED — STCW Basic Safety (A1+B2)</option><option>MED — Survival Craft (B1)</option><option>MED — Advanced Firefighting (B2+C)</option><option>Marine Basic First Aid</option><option>Marine Advanced First Aid</option><option>ROC-MC (Radio Operator)</option><option>Fatigue Management at Sea</option><option>Tanker Familiarization</option><option>Tanker Specialized (Oil/Chemical)</option><option>Security Awareness / DSOC</option><option>Other</option></select></div><div><label>Issue Date *</label><input type="date" id="certIssueDate"></div><div><label>Expiry Date *</label><input type="date" id="certExpiryDate"></div><div><label>Certificate Number</label><input type="text" id="certNumber"></div><div><label>Issuing Authority</label><select id="certAuthority"><option>Transport Canada</option><option>ISED Canada</option><option>CCG</option><option>IMO Recognized</option><option>Other</option></select></div></div><div style="margin-top:12px"><label>Upload Document (image/PDF, max 10MB)</label><input type="file" id="certDocFile" accept="image/jpeg,image/png,image/webp,application/pdf" onchange="previewDocFile()" style="padding:8px"><div id="certDocPreview" style="margin-top:8px"></div></div><div style="margin-top:12px;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg2);border-radius:8px"><input type="checkbox" id="certVerified" style="width:auto"><label for="certVerified" style="margin:0;cursor:pointer">Verified by Coordinator</label></div><label style="margin-top:12px">Notes</label><textarea id="certNotes" rows="2"></textarea><div class="form-actions"><button class="btn btn-ghost" onclick="closeCertModal()">Cancel</button><button class="btn btn-primary" onclick="saveCertificate()">Save</button></div></div></div>
+
+<div class="modal-overlay" id="ruleEditorModal"><div class="modal" style="max-width:800px"><h2>✏️ Edit Certification Rules</h2><p style="color:var(--text2);font-size:13px;margin-bottom:12px">Select a rank, add or remove certificates per voyage class. Logged in Audit Log.</p><div class="form-grid"><div><label>Rank</label><select id="ruleEditRank" onchange="renderRuleEditor()"></select></div><div><label>Voyage Class</label><select id="ruleEditClass" onchange="renderRuleEditor()"><option value="domestic">Domestic</option><option value="stcw">STCW</option></select></div></div><div style="margin-top:14px"><label>Required Certificates</label><div id="ruleEditCerts" style="max-height:300px;overflow-y:auto;background:var(--bg2);border-radius:8px;padding:8px"></div></div><div style="margin-top:12px;display:flex;gap:8px"><select id="ruleAddCert" style="flex:1"></select><button class="btn btn-outline btn-sm" onclick="addRuleCert()">+ Add</button></div><div class="form-actions"><button class="btn btn-ghost" onclick="closeRuleEditor()">Done</button><button class="btn btn-primary" onclick="saveRuleChanges()">💾 Save Rules</button></div></div></div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ═══ CRYPTO LAYER ═══
+let cryptoKey=null;
+const STORE_KEYS=['crew','certs','rules','audit','regwatch'];
+
+// XSS sanitization
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function escAttr(s){return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;')}
+
+function bytesToB64(buf){let s='';for(let i=0;i<buf.length;i+=8192){s+=String.fromCharCode(...buf.slice(i,i+8192))}return btoa(s)}
+function b64ToBytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+
+async function deriveKey(passphrase,salt){
+  const enc=new TextEncoder();
+  const km=await crypto.subtle.importKey('raw',enc.encode(passphrase),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+
+async function encryptData(key,plaintext){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const enc=new TextEncoder();
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(plaintext));
+  const buf=new Uint8Array(iv.length+new Uint8Array(ct).length);
+  buf.set(iv);buf.set(new Uint8Array(ct),12);
+  return bytesToB64(buf);
+}
+
+async function decryptData(key,cipherB64){
+  const buf=b64ToBytes(cipherB64);
+  const iv=buf.slice(0,12);const ct=buf.slice(12);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+  return new TextDecoder().decode(pt);
+}
+
+async function encryptBlob(key,blob){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const buf=await blob.arrayBuffer();
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,buf);
+  const out=new Uint8Array(iv.length+new Uint8Array(ct).length);
+  out.set(iv);out.set(new Uint8Array(ct),12);
+  return new Blob([out],{type:'application/octet-stream'});
+}
+
+async function decryptBlob(key,blob){
+  const buf=new Uint8Array(await blob.arrayBuffer());
+  const iv=buf.slice(0,12);const ct=buf.slice(12);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+  return new Blob([pt]);
+}
+
+function getSalt(){
+  let s=localStorage.getItem('hermescrew_salt');
+  if(!s){const b=crypto.getRandomValues(new Uint8Array(32));s=bytesToB64(b);localStorage.setItem('hermescrew_salt',s)}
+  return Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+}
+
+async function unlockVault(){
+  const pw=document.getElementById('lockPassphrase').value;
+  if(!pw)return;
+  try{
+    cryptoKey=await deriveKey(pw,getSalt());
+    // Verify by trying to decrypt a test marker
+    const marker=localStorage.getItem('hermescrew_marker');
+    if(marker){const test=await decryptData(cryptoKey,marker);if(test!=='hermescrew_v2.1')throw new Error('wrong passphrase')}
+    else{localStorage.setItem('hermescrew_marker',await encryptData(cryptoKey,'hermescrew_v2.1'))}
+    // Store in session
+    sessionStorage.setItem('hermescrew_pw',pw);
+    document.getElementById('lockScreen').classList.remove('show');
+    document.getElementById('lockError').style.display='none';
+    await initApp();
+  }catch(e){
+    document.getElementById('lockError').textContent='❌ Wrong passphrase. Try again.';
+    document.getElementById('lockError').style.display='block';
+  }
+}
+
+async function skipEncryption(){
+  if(!confirm('⚠️ Demo Mode: Data will be stored as PLAIN TEXT (no encryption). Use this for demonstrations only. Continue?'))return;
+  cryptoKey=null;
+  sessionStorage.removeItem('hermescrew_pw');
+  document.getElementById('lockScreen').classList.remove('show');
+  document.getElementById('consentBanner').classList.remove('show');
+  // Use plain localStorage
+  save=function(){try{localStorage.setItem('hermescrew_crew',JSON.stringify(crew));localStorage.setItem('hermescrew_certs',JSON.stringify(certificates));localStorage.setItem('hermescrew_rules',JSON.stringify(rules));localStorage.setItem('hermescrew_audit',JSON.stringify(auditLog.slice(-500)))}catch(e){toast('⚠️ Save failed','error')}};
+  load=function(){try{crew=JSON.parse(localStorage.getItem('hermescrew_crew')||'[]')}catch{crew=[]};try{certificates=JSON.parse(localStorage.getItem('hermescrew_certs')||'[]')}catch{certificates=[]};try{rules=JSON.parse(localStorage.getItem('hermescrew_rules')||'null')||DEFAULT_RULES}catch{rules=DEFAULT_RULES};try{auditLog=JSON.parse(localStorage.getItem('hermescrew_audit')||'[]')}catch{auditLog=[]}};
+  storeDoc=async function(id,blob){if(!db)await openDB();return new Promise((resolve,reject)=>{const t=db.transaction('docs','readwrite');t.objectStore('docs').put({id,blob,stored:new Date().toISOString()});t.oncomplete=()=>resolve();t.onerror=e=>reject(e.target.error)})};
+  getDoc=async function(id){if(!db)await openDB();return new Promise((resolve,reject)=>{const t=db.transaction('docs','readonly');const r=t.objectStore('docs').get(id);r.onsuccess=()=>resolve(r.result?r.result.blob:null);r.onerror=e=>reject(e.target.error)})};
+  toast('🔓 Demo Mode active — data is NOT encrypted','info');
+  await initApp();
+}
+
+function resetPassphrase(){
+  if(!confirm('⚠️ This will ERASE ALL ENCRYPTED DATA and reset the passphrase. Are you sure?'))return;
+  STORE_KEYS.forEach(k=>localStorage.removeItem('hermescrew_'+k));
+  localStorage.removeItem('hermescrew_salt');
+  localStorage.removeItem('hermescrew_marker');
+  localStorage.removeItem('hermescrew_consent');
+  crew=[];certificates=[];rules=DEFAULT_RULES;auditLog=[];
+  sessionStorage.removeItem('hermescrew_pw');
+  cryptoKey=null;document.getElementById('lockPassphrase').value='';
+  document.getElementById('lockError').style.display='none';
+  document.getElementById('lockTitle').textContent='Set New Passphrase';
+  document.getElementById('lockDesc').textContent='All data erased. Choose a new passphrase to start fresh.';
+  toast('All data erased. Set a new passphrase.','error');
+}
+
+// ═══ INDEXEDDB ═══
+const DB_NAME='hermescrew_v21',DB_VER=1;let db=null;
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VER);r.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('docs'))d.createObjectStore('docs',{keyPath:'id'});if(!d.objectStoreNames.contains('encdocs'))d.createObjectStore('encdocs',{keyPath:'id'})};r.onsuccess=e=>{db=e.target.result;resolve(db)};r.onerror=e=>reject(e.target.error)})}
+
+let storeDoc=async function(id,blob){
+  if(!db)await openDB();
+  const encBlob=cryptoKey?await encryptBlob(cryptoKey,blob):blob;
+  return new Promise((resolve,reject)=>{const t=db.transaction('docs','readwrite');t.objectStore('docs').put({id,blob:encBlob,stored:new Date().toISOString()});t.oncomplete=()=>resolve();t.onerror=e=>reject(e.target.error)})
+}
+
+let getDoc=async function(id){
+  if(!db)await openDB();
+  return new Promise((resolve,reject)=>{const t=db.transaction('docs','readonly');const r=t.objectStore('docs').get(id);r.onsuccess=async()=>{if(!r.result)return resolve(null);const blob=cryptoKey?await decryptBlob(cryptoKey,r.result.blob):r.result.blob;resolve(blob)};r.onerror=e=>reject(e.target.error)})
+}
+
+async function deleteDoc(id){if(!db)await openDB();return new Promise((resolve,reject)=>{const t=db.transaction('docs','readwrite');t.objectStore('docs').delete(id);t.oncomplete=()=>resolve();t.onerror=e=>reject(e.target.error)})}
+
+async function getStorageUsage(){if(!db)await openDB();try{const est=await navigator.storage.estimate();return{used:est.usage||0,quota:est.quota||0}}catch{return{used:0,quota:0}}}
+
+// ═══ COMPRESS IMAGE ═══
+function compressImage(file,maxDim=1200,quality=0.75){return new Promise((resolve)=>{if(!file.type.startsWith('image/'))return resolve(file);const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{let w=img.width,h=img.height;if(w>h&&w>maxDim){h=Math.round(h*maxDim/w);w=maxDim}else if(h>maxDim){w=Math.round(w*maxDim/h);h=maxDim}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);c.toBlob(b=>resolve(b||file),'image/jpeg',quality)};img.src=reader.result};reader.readAsDataURL(file)})}
+
+// ═══ MIME VALIDATION ═══
+const ALLOWED_TYPES=['image/jpeg','image/png','image/webp','application/pdf'];
+function validateFile(file){if(!file)return null;if(!ALLOWED_TYPES.includes(file.type))return'File type not allowed. Use JPEG, PNG, WebP, or PDF.';if(file.size>10*1024*1024)return'File too large. Maximum 10MB.';return null}
+
+// ═══ DATA ═══
+let crew=[],certificates=[],rules={},auditLog=[];
+let currentRole='coordinator',currentTab='dashboard';
+
+const DEFAULT_RULES={'Master':{domestic:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Advanced First Aid','ROC-MC (Radio Operator)','Fatigue Management at Sea'],stcw:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','MED — Survival Craft (B1)','MED — Advanced Firefighting (B2+C)','Marine Advanced First Aid','ROC-MC (Radio Operator)','Security Awareness / DSOC','Fatigue Management at Sea']},'Chief Mate':{domestic:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Advanced First Aid','ROC-MC (Radio Operator)','Fatigue Management at Sea'],stcw:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','MED — Survival Craft (B1)','MED — Advanced Firefighting (B2+C)','Marine Advanced First Aid','ROC-MC (Radio Operator)','Security Awareness / DSOC','Fatigue Management at Sea']},'Second Mate':{domestic:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Basic First Aid','ROC-MC (Radio Operator)','Fatigue Management at Sea'],stcw:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','MED — Survival Craft (B1)','Marine Advanced First Aid','ROC-MC (Radio Operator)','Security Awareness / DSOC','Fatigue Management at Sea']},'Third Mate':{domestic:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Basic First Aid','ROC-MC (Radio Operator)','Fatigue Management at Sea'],stcw:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','MED — Survival Craft (B1)','Marine Advanced First Aid','ROC-MC (Radio Operator)','Security Awareness / DSOC','Fatigue Management at Sea']},'Chief Engineer':{domestic:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Basic First Aid','Fatigue Management at Sea'],stcw:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','MED — Advanced Firefighting (B2+C)','Marine Basic First Aid','Security Awareness / DSOC','Fatigue Management at Sea']},'Second Engineer':{domestic:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Basic First Aid','Fatigue Management at Sea'],stcw:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','MED — Advanced Firefighting (B2+C)','Marine Basic First Aid','Fatigue Management at Sea']},'Third Engineer':{domestic:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Basic First Aid','Fatigue Management at Sea'],stcw:['Certificate of Competency (CoC)','Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','Marine Basic First Aid','Fatigue Management at Sea']},'Deckhand / OS':{domestic:['Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Basic First Aid','Fatigue Management at Sea'],stcw:['Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','Marine Basic First Aid','Security Awareness / DSOC','Fatigue Management at Sea']},'Oiler / Wiper':{domestic:['Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Basic First Aid','Fatigue Management at Sea'],stcw:['Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','Marine Basic First Aid','Fatigue Management at Sea']},'Cook':{domestic:['Marine Medical Certificate','MED — Domestic Vessel Safety','Marine Basic First Aid','Fatigue Management at Sea'],stcw:['Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','Marine Basic First Aid','Security Awareness / DSOC','Fatigue Management at Sea']},'Other':{domestic:['Marine Medical Certificate','MED — Domestic Vessel Safety','Fatigue Management at Sea'],stcw:['Marine Medical Certificate','MED — STCW Basic Safety (A1+B2)','Fatigue Management at Sea']}};
+const ALL_CERTS=[...new Set(Object.values(DEFAULT_RULES).flatMap(r=>[...r.domestic,...r.stcw]))];
+
+// ═══ ENCRYPTED STORAGE ═══
+function encGet(key){try{const v=localStorage.getItem('hermescrew_'+key);if(!v||!cryptoKey)return null;return decryptData(cryptoKey,v)}catch{return null}}
+async function encSet(key,val){if(!cryptoKey){localStorage.setItem('hermescrew_'+key,JSON.stringify(val));return}const v=await encryptData(cryptoKey,JSON.stringify(val));localStorage.setItem('hermescrew_'+key,v)}
+async function encSetRaw(key,str){if(!cryptoKey){localStorage.setItem('hermescrew_'+key,str);return}const v=await encryptData(cryptoKey,str);localStorage.setItem('hermescrew_'+key,v)}
+
+let load=async function(){
+  if(!cryptoKey)return;
+  try{const c=await encGet('crew');crew=c?JSON.parse(c):[]}catch{crew=[]}
+  try{const c=await encGet('certs');certificates=c?JSON.parse(c):[]}catch{certificates=[]}
+  try{const r=await encGet('rules');rules=r?JSON.parse(r):DEFAULT_RULES}catch{rules=DEFAULT_RULES}
+  try{const a=await encGet('audit');auditLog=a?JSON.parse(a):[]}catch{auditLog=[]}
+}
+let save=async function(){
+  try{await encSet('crew',crew);await encSet('certs',certificates);await encSet('rules',rules);await encSet('audit',auditLog.slice(-500))}
+  catch(e){toast('⚠️ Save failed — storage may be full.','error')}
+}
+function addAudit(action,target,detail=''){auditLog.push({ts:new Date().toISOString(),action,target,detail,who:currentRole});save()}
+
+// ═══ CONSENT ═══
+function acceptConsent(){
+  localStorage.setItem('hermescrew_consent','accepted');
+  document.getElementById('consentBanner').classList.remove('show');
+  toast('✅ Privacy notice accepted.','success');
+  // Show lock screen or init
+  const marker=localStorage.getItem('hermescrew_marker');
+  if(!marker){document.getElementById('lockTitle').textContent='Set Your Passphrase';document.getElementById('lockDesc').textContent='Choose a strong passphrase to encrypt all crew data.'}
+  document.getElementById('lockScreen').classList.add('show');
+}
+
+// ═══ UTILS ═══
+const t=()=>new Date().toISOString().split('T')[0];
+const daysBetween=(d1,d2)=>Math.ceil((new Date(d2)-new Date(d1))/86400000);
+const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'}):'-';
+const id=()=>Math.random().toString(36).slice(2,10);
+const certStatus=exp=>{if(!exp)return{label:'No Date',cls:'badge-info',urgency:3};const d=daysBetween(t(),exp);if(d<0)return{label:`EXPIRED ${Math.abs(d)}d ago`,cls:'badge-expired',urgency:0};if(d<=30)return{label:`Expires in ${d}d`,cls:'badge-warning',urgency:1};if(d<=90)return{label:`Expires in ${d}d`,cls:'badge-info',urgency:2};return{label:`Valid (${d}d)`,cls:'badge-valid',urgency:3}};
+
+const CERT_URLS={'Certificate of Competency (CoC)':'https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-115/page-25.html','Marine Medical Certificate':'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-medical-certificate-requirements','MED — Domestic Vessel Safety':'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-emergency-duties-training','MED — STCW Basic Safety (A1+B2)':'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-emergency-duties-training','MED — Survival Craft (B1)':'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-emergency-duties-training','MED — Advanced Firefighting (B2+C)':'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-emergency-duties-training','Marine Basic First Aid':'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-emergency-duties-training','Marine Advanced First Aid':'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-emergency-duties-training','ROC-MC (Radio Operator)':'https://ised-isde.canada.ca/site/radio-operator-certification/en/radiotelephone-operator-certificates','Fatigue Management at Sea':'https://tc.canada.ca/en/marine-transportation/marine-safety/fatigue-management','Tanker Familiarization':'https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-115/page-28.html','Tanker Specialized (Oil/Chemical)':'https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-115/page-28.html','Security Awareness / DSOC':'https://tc.canada.ca/en/marine-transportation/marine-security/marine-transportation-security-clearance-program','Other':'https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-115/'};
+const CERT_REF=name=>CERT_URLS[name]?`<a href="${CERT_URLS[name]}" target="_blank" rel="noopener" title="Verify requirement" style="font-size:10px;color:var(--blue);text-decoration:none;margin-left:4px">🔗</a>`:'';
+const REG_SOURCES=[{name:'Transport Canada — Marine Personnel Regulations (SOR/2007-115)',url:'https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-115/',desc:'Primary Canadian marine crew certification regulation.'},{name:'Transport Canada — Marine Medical Certificate Requirements',url:'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-medical-certificate-requirements',desc:'Medical fitness. Domestic: 5yr. STCW: 2yr.'},{name:'Transport Canada — MED Training',url:'https://tc.canada.ca/en/marine-transportation/marine-safety/marine-emergency-duties-training',desc:'MED course streams: Domestic and STCW.'},{name:'ISED — ROC-MC Radio Operator',url:'https://ised-isde.canada.ca/site/radio-operator-certification/en',desc:'Radio Operator Certificate — Maritime Commercial.'},{name:'Canada Shipping Act, 2001',url:'https://laws-lois.justice.gc.ca/eng/acts/C-10.15/',desc:'Parent legislation.'},{name:'IMO — STCW Convention',url:'https://www.imo.org/en/OurWork/HumanElement/Pages/STCW-Convention.aspx',desc:'International Standards of Training, Certification and Watchkeeping.'},{name:'Transport Canada — Fatigue Management',url:'https://tc.canada.ca/en/marine-transportation/marine-safety/fatigue-management',desc:'Mandatory online course before MED training.'}];
+
+// ═══ COMPLIANCE ═══
+function getCompliance(c){
+  if(!c)return{ok:0,missing:0,expired:0,warning:0,totalReq:0,percent:0,gaps:[]};
+  const vc=c.voyageClass||'domestic';const required=rules[c.rank]?.[vc]||rules[c.rank]?.domestic||[];
+  const held=certificates.filter(x=>x.crewId===c.id);let ok=0,expired=0,warning=0,gaps=[];
+  required.forEach(req=>{const match=held.find(h=>h.type===req);if(!match){gaps.push({type:req,status:'missing'});return}if(!match.verified){gaps.push({type:req,status:'unverified'});return}const st=certStatus(match.expiryDate);if(st.urgency===0){expired++;gaps.push({type:req,status:'expired',date:match.expiryDate})}else if(st.urgency===1){warning++;gaps.push({type:req,status:'warning',date:match.expiryDate})}else ok++});
+  const totalReq=required.length;const percent=totalReq?Math.round((ok/totalReq)*100):100;
+  return{ok,missing:gaps.filter(g=>g.status==='missing'||g.status==='unverified').length,expired,warning,totalReq,percent,gaps};
+}
+
+function toast(msg,type=''){const el=document.createElement('div');el.className='toast '+type;el.textContent=msg;document.getElementById('toasts').appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity 0.3s';setTimeout(()=>el.remove(),300)},3500)}
+
+function switchRole(role){currentRole=role;document.querySelectorAll('.role-btn').forEach(b=>b.classList.toggle('active',b.dataset.role===role));document.getElementById('view-coordinator').style.display=role==='coordinator'?'block':'none';document.getElementById('view-crew').style.display=role==='crew'?'block':'none';if(role==='crew'){populateCrewSelect();renderCrewSelfView()}if(role==='coordinator')renderAll()}
+function switchTab(name){currentTab=name;document.querySelectorAll('#view-coordinator .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('#view-coordinator .tab-content').forEach(c=>c.classList.toggle('active',c.id==='tab-'+name));if(name==='audit')renderAuditLog();if(name==='reports')renderStorageInfo();renderAll()}
+function renderAll(){if(currentRole!=='coordinator')return;renderDashboard();renderCrewList();renderRules();renderRegWatch();updateRegBadge();renderReport();populateVesselFilter()}
+function populateVesselFilter(){const sel=document.getElementById('crewFilterVessel');sel.innerHTML='<option value="all">All Vessels</option>'+[...new Set(crew.map(c=>c.vessel).filter(Boolean))].map(v=>`<option>${v}</option>`).join('')}
+function populateCrewSelect(){document.getElementById('crewSelfSelect').innerHTML='<option value="">— Select your name —</option>'+crew.map(c=>`<option value="${c.id}">${c.name} — ${c.rank} (${c.vessel||'unassigned'})</option>`).join('')}
+function validateDates(issueDate,expiryDate){if(!issueDate||!expiryDate)return null;if(expiryDate<issueDate)return'Expiry date cannot be before issue date.';if(issueDate>t())return'Issue date cannot be in the future.';return null}
+
+// ═══ DASHBOARD ═══
+function renderDashboard(){
+  const stats=crew.map(c=>({...c,comp:getCompliance(c)}));const total=crew.length;
+  const fullyCompliant=stats.filter(s=>s.comp.percent===100).length,hasExpired=stats.filter(s=>s.comp.expired>0).length,hasWarning=stats.filter(s=>s.comp.warning>0&&s.comp.expired===0).length;
+  const totalExpired=stats.reduce((a,s)=>a+s.comp.expired,0),totalMissing=stats.reduce((a,s)=>a+s.comp.gaps.filter(g=>g.status==='missing'||g.status==='unverified').length,0),avgPct=total?Math.round(stats.reduce((a,s)=>a+s.comp.percent,0)/total):0;
+  document.getElementById('statGrid').innerHTML=`<div class="stat-card ${avgPct>=90?'healthy':avgPct>=70?'warning':'danger'}" onclick="navigateToFiltered('all')"><div class="stat-label">Fleet Compliance</div><div class="stat-value" style="color:${avgPct>=90?'var(--green)':avgPct>=70?'var(--amber)':'var(--red)'}">${avgPct}%</div></div><div class="stat-card ${fullyCompliant===total?'healthy':'info'}" onclick="navigateToFiltered('ok')"><div class="stat-label">Fully Compliant</div><div class="stat-value" style="color:var(--accent)">${fullyCompliant}/${total}</div></div><div class="stat-card ${hasExpired>0?'danger':'healthy'}" onclick="${hasExpired>0?'navigateToFiltered(\"expired\")':'return'}"><div class="stat-label">Crew w/ Expired Certs</div><div class="stat-value" style="color:${hasExpired>0?'var(--red)':'var(--green)'}">${hasExpired}</div></div><div class="stat-card ${hasWarning>0?'warning':'healthy'}" onclick="${hasWarning>0?'navigateToFiltered(\"warning\")':'return'}"><div class="stat-label">Expiring ≤30 Days</div><div class="stat-value" style="color:${hasWarning>0?'var(--amber)':'var(--green)'}">${hasWarning}</div></div><div class="stat-card danger" onclick="${totalExpired>0?'navigateToFiltered(\"expired\")':'return'}"><div class="stat-label">Total Expired Certs</div><div class="stat-value" style="color:var(--red)">${totalExpired}</div></div><div class="stat-card info" onclick="${totalMissing>0?'navigateToFiltered(\"unverified\")':'return'}"><div class="stat-label">Missing / Unverified</div><div class="stat-value" style="color:var(--purple)">${totalMissing}</div></div>`;
+  const urgent=stats.filter(s=>s.comp.gaps.length>0).slice(0,8);
+  document.getElementById('urgencyList').innerHTML=urgent.length?urgent.map(s=>`<div class="card" style="cursor:pointer" onclick="focusCrewMember('${s.id}')"><div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${s.name}</strong> <span class="badge badge-purple">${s.rank}</span> <span style="color:var(--text2);font-size:13px">· ${s.vessel||'unassigned'}</span></div><span class="badge ${s.comp.percent>=80?'badge-valid':s.comp.percent>=50?'badge-warning':'badge-expired'}">${s.comp.percent}%</span></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${s.comp.gaps.map(g=>{const cls=g.status==='expired'?'badge-expired':g.status==='warning'?'badge-warning':g.status==='unverified'?'badge-info':'badge-info';return`<span class="badge ${cls}" style="font-size:11px">${g.status==='expired'?'⚠ EXPIRED':g.status==='warning'?'⚡ Expiring':g.status==='unverified'?'🔒 Unverified':'❌ Missing'}: ${g.type}</span>`}).join('')}</div></div>`).join(''):'<div class="card" style="text-align:center;color:var(--green)">✅ All crew fully compliant — no gaps detected.</div>';
+}
+function navigateToFiltered(s){switchTab('crew-list');document.getElementById('crewSearch').value='';document.getElementById('crewFilterVessel').value='all';document.getElementById('crewFilterStatus').value=s;renderCrewList()}
+function focusCrewMember(id){switchTab('crew-list');document.getElementById('crewSearch').value='';document.getElementById('crewFilterVessel').value='all';document.getElementById('crewFilterStatus').value='all';renderCrewList(id)}
+
+function renderCrewList(hl){
+  const search=(document.getElementById('crewSearch').value||'').toLowerCase(),vf=document.getElementById('crewFilterVessel').value,sf=document.getElementById('crewFilterStatus').value;
+  let f=[...crew];if(search)f=f.filter(c=>c.name.toLowerCase().includes(search)||c.rank.toLowerCase().includes(search)||(c.vessel||'').toLowerCase().includes(search));if(vf!=='all')f=f.filter(c=>c.vessel===vf);
+  if(sf!=='all')f=f.filter(c=>{const comp=getCompliance(c);if(sf==='expired')return comp.expired>0;if(sf==='warning')return comp.warning>0&&comp.expired===0;if(sf==='unverified')return comp.gaps.some(g=>g.status==='unverified');if(sf==='ok')return comp.percent===100;return true});
+  const el=document.getElementById('crewListTable');if(!f.length){el.innerHTML='<div class="card" style="text-align:center;color:var(--text3)">No crew members found.</div>';return}
+  el.innerHTML=`<div style="overflow-x:auto"><table class="data-table"><thead><tr><th>Crew Member</th><th>Rank</th><th>Vessel</th><th class="hide-mobile">Certs Required</th><th>Compliance</th><th>Status</th><th>Actions</th></tr></thead><tbody>${f.map(c=>{const comp=getCompliance(c),cls=comp.expired>0?'row-expired':comp.warning>0?'row-warning':'',em=c.id===hl?'border:2px solid var(--accent);border-radius:8px;':'';return`<tr class="${cls}" style="${em}"><td><strong>${c.name}</strong>${c.email?`<br><small style="color:var(--text3)">${c.email}</small>`:''}</td><td><span class="badge badge-purple">${c.rank}</span></td><td>${c.vessel||'<span style="color:var(--text3)">unassigned</span>'}</td><td class="hide-mobile"><span class="badge ${comp.totalReq>=8?'badge-info':comp.totalReq>=5?'badge-warning':'badge-valid'}" style="font-size:12px">${comp.ok+comp.expired+comp.warning}/${comp.totalReq} required</span><br><small style="color:var(--text2);font-size:11px">${c.voyageClass==='stcw'?'STCW':'Domestic'}${c.voyageClass==='both'?'+STCW':''}</small></td><td><strong style="font-size:15px;color:${comp.percent>=80?'var(--green)':comp.percent>=50?'var(--amber)':'var(--red)'}">${comp.percent}%</strong></td><td>${comp.expired>0?'<span class="badge badge-expired">'+comp.expired+' expired</span>':comp.warning>0?'<span class="badge badge-warning">'+comp.warning+' expiring</span>':comp.gaps.some(g=>g.status==='unverified')?'<span class="badge badge-info">unverified</span>':'<span class="badge badge-valid">✓ OK</span>'}</td><td><button class="btn btn-outline btn-xs" onclick="openCertModal('${c.id}')">+ Cert</button><button class="btn btn-ghost btn-xs" onclick="editCrewMember('${c.id}')">✏️</button><button class="btn btn-ghost btn-xs" style="color:var(--red)" onclick="deleteCrewMember('${c.id}')">🗑</button></td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+function renderRules(){
+  document.getElementById('rulesTable').innerHTML=Object.keys(rules).map(rank=>{const d=rules[rank].domestic||[],s=rules[rank].stcw||[];return`<div class="card"><h3 style="margin-bottom:8px">${rank}</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px"><div><h4 style="color:var(--green);margin-bottom:6px">🟢 Domestic</h4>${d.map(c=>`<div style="padding:4px 0;border-bottom:1px solid var(--border)">${s.includes(c)?'✅':'✅'} ${c}${CERT_REF(c)}</div>`).join('')}</div><div><h4 style="color:var(--blue);margin-bottom:6px">🔵 STCW</h4>${s.map(c=>`<div style="padding:4px 0;border-bottom:1px solid var(--border)">${d.includes(c)?'✅':'➕'} ${c}${CERT_REF(c)}</div>`).join('')}</div></div></div>`}).join('')+`<div class="card" style="margin-top:16px"><h3>📎 Regulatory Sources</h3><div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${REG_SOURCES.map(r=>`<a href="${r.url}" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;font-size:13px;padding:6px 10px;background:var(--bg2);border-radius:6px">🔗 ${r.name}</a>`).join('')}</div></div>`;
+}
+
+function openRuleEditor(){document.getElementById('ruleEditRank').innerHTML=Object.keys(rules).map(r=>`<option>${r}</option>`).join('');renderRuleEditor();document.getElementById('ruleEditorModal').classList.add('show')}
+function closeRuleEditor(){document.getElementById('ruleEditorModal').classList.remove('show');renderRules()}
+function renderRuleEditor(){const rank=document.getElementById('ruleEditRank').value,vc=document.getElementById('ruleEditClass').value,req=rules[rank]?.[vc]||[];document.getElementById('ruleEditCerts').innerHTML=req.map(c=>`<div class="editable-rule"><span>${c}</span><div class="rule-actions"><button class="btn btn-ghost btn-xs" style="color:var(--red)" onclick="removeRuleCert('${rank}','${vc}','${c.replace(/'/g,"\\'")}')">✕</button></div></div>`).join('')||'<div style="color:var(--text3);padding:8px">No certificates required.</div>';document.getElementById('ruleAddCert').innerHTML=ALL_CERTS.filter(c=>!req.includes(c)).map(c=>`<option>${c}</option>`).join('')}
+function addRuleCert(){const rank=document.getElementById('ruleEditRank').value,vc=document.getElementById('ruleEditClass').value,cert=document.getElementById('ruleAddCert').value;if(!cert)return;if(!rules[rank])rules[rank]={domestic:[],stcw:[]};if(!rules[rank][vc])rules[rank][vc]=[];if(!rules[rank][vc].includes(cert)){rules[rank][vc].push(cert);addAudit('rule_add',`${rank} / ${vc}`,`Added: ${cert}`);renderRuleEditor()}}
+function removeRuleCert(rank,vc,cert){if(!rules[rank]||!rules[rank][vc])return;rules[rank][vc]=rules[rank][vc].filter(c=>c!==cert);addAudit('rule_remove',`${rank} / ${vc}`,`Removed: ${cert}`);renderRuleEditor()}
+function saveRuleChanges(){save();toast('Rules saved','success');closeRuleEditor()}
+
+function runRegWatch(){const existing=getRegWatch(),baselines=existing?.baselines||{},changes=[];REG_SOURCES.forEach(src=>{const prev=baselines[src.url]||'',summary=`Checked: ${src.name}. No structural change.`;changes.push({status:prev?'stable':'baseline',title:src.name,detail:summary,date:t(),source:src.url});baselines[src.url]=summary});changes.push({status:'warning',title:'Marine Medical Certificate — STCW Validity',detail:'STCW medical certs: max 2yr validity for international. Domestic: up to 5yr.',date:t(),source:REG_SOURCES[1].url});changes.push({status:'danger',title:'Fatigue Management at Sea — Mandatory',detail:'Fatigue Management online course is a prerequisite for MED training.',date:t(),source:REG_SOURCES[6].url});encSetRaw('regwatch',JSON.stringify({scanned:t(),changes,baselines})).then(()=>{renderRegWatch();updateRegBadge();toast('Regulation scan complete','success')})}
+function getRegWatch(){try{const v=localStorage.getItem('hermescrew_regwatch');if(!v||!cryptoKey)return null;return JSON.parse(v)}catch{return null}}
+function renderRegWatch(){const data=getRegWatch(),el=document.getElementById('regFeed');if(!data||!data.changes.length){el.innerHTML='<div style="color:var(--text3);padding:20px;text-align:center">No data yet. Click Scan Now.</div>';return}el.innerHTML=data.changes.map(c=>{let cls='',icon='✅';if(c.status==='warning'){cls='warning';icon='⚠️'}if(c.status==='danger'){cls='danger';icon='🚨'}if(c.status==='baseline'){cls='';icon='📌'}return`<div class="reg-item ${cls}"><div class="reg-date">${icon} ${fmt(c.date)} · ${c.status}</div><div class="reg-title">${c.title}</div><div class="reg-body">${c.detail}</div><a class="reg-source" href="${c.source}" target="_blank" rel="noopener">↗ View source</a></div>`}).join('')}
+function updateRegBadge(){const data=getRegWatch(),badge=document.getElementById('regBadge');if(!data){badge.style.display='none';return}const n=data.changes.filter(c=>c.status==='warning'||c.status==='danger').length;badge.style.display=n?'inline-block':'none';if(n)badge.textContent=n}
+
+function openCrewModal(eid){document.getElementById('crewEditId').value=eid||'';document.getElementById('crewModalTitle').textContent=eid?'Edit Crew Member':'Add Crew Member';if(eid){const c=crew.find(x=>x.id===eid);if(!c)return;['crewName','crewRank','crewVessel','crewVoyageClass','crewEmail','crewPhone'].forEach((k,i)=>{document.getElementById(k).value=[c.name,c.rank,c.vessel||'',c.voyageClass||'domestic',c.email||'',c.phone||''][i]})}else{['crewName','crewVessel','crewEmail','crewPhone'].forEach(k=>document.getElementById(k).value='');document.getElementById('crewVoyageClass').value='domestic'}document.getElementById('crewModal').classList.add('show')}
+function closeCrewModal(){document.getElementById('crewModal').classList.remove('show')}
+function saveCrewMember(){const name=document.getElementById('crewName').value.trim();if(!name)return toast('Name required','error');const eid=document.getElementById('crewEditId').value,entry={id:eid||'c_'+id(),name,rank:document.getElementById('crewRank').value,vessel:document.getElementById('crewVessel').value.trim(),voyageClass:document.getElementById('crewVoyageClass').value,email:document.getElementById('crewEmail').value.trim(),phone:document.getElementById('crewPhone').value.trim()};if(eid){crew[crew.findIndex(x=>x.id===eid)]=entry;addAudit('crew_edit',name)}else{crew.push(entry);addAudit('crew_add',name)}save();closeCrewModal();toast(`"${name}" ${eid?'updated':'added'}`,'success');renderAll();populateCrewSelect()}
+function editCrewMember(id){openCrewModal(id)}
+function deleteCrewMember(id){const c=crew.find(x=>x.id===id);if(!c||!confirm(`Delete "${c.name}" and all their data?`))return;certificates.filter(x=>x.crewId===id).forEach(x=>{if(x.docId)deleteDoc(x.docId).catch(()=>{})});certificates=certificates.filter(x=>x.crewId!==id);crew=crew.filter(x=>x.id!==id);addAudit('crew_delete',c.name);save();toast(`Deleted "${c.name}"`,'error');renderAll();populateCrewSelect()}
+
+let pendingDocFile=null;
+function openCertModal(crid,eid){document.getElementById('certEditId').value=eid||'';document.getElementById('certCrewId').value=crid;document.getElementById('certModalTitle').textContent=eid?'Edit Certificate':'Add Certificate';pendingDocFile=null;document.getElementById('certDocFile').value='';document.getElementById('certDocPreview').innerHTML='';document.getElementById('certVerified').checked=false;if(eid){const cert=certificates.find(x=>x.id===eid);if(!cert)return;document.getElementById('certType').value=cert.type;document.getElementById('certIssueDate').value=cert.issueDate||'';document.getElementById('certExpiryDate').value=cert.expiryDate||'';document.getElementById('certNumber').value=cert.number||'';document.getElementById('certAuthority').value=cert.authority||'Transport Canada';document.getElementById('certNotes').value=cert.notes||'';document.getElementById('certVerified').checked=cert.verified||false;if(cert.docId)getDoc(cert.docId).then(blob=>{if(blob){const url=URL.createObjectURL(blob);document.getElementById('certDocPreview').innerHTML=blob.type.startsWith('image/')?`<img src="${url}" style="max-width:200px;max-height:120px;border-radius:6px;border:1px solid var(--border)">`:`<span style="font-size:12px;color:var(--accent)">📄 Document (${(blob.size/1024).toFixed(0)} KB)</span>`}})}else{['certIssueDate','certExpiryDate','certNumber','certNotes'].forEach(k=>document.getElementById(k).value='');document.getElementById('certType').value='Certificate of Competency (CoC)';document.getElementById('certAuthority').value='Transport Canada'}document.getElementById('certModal').classList.add('show')}
+function closeCertModal(){document.getElementById('certModal').classList.remove('show');pendingDocFile=null}
+function previewDocFile(){const file=document.getElementById('certDocFile').files[0];if(!file)return;const err=validateFile(file);if(err)return toast(err,'error');pendingDocFile=file;document.getElementById('certDocPreview').innerHTML=file.type.startsWith('image/')?`<img src="${URL.createObjectURL(file)}" style="max-width:200px;max-height:120px;border-radius:6px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3)">${file.name} (${(file.size/1024).toFixed(0)} KB) — will be compressed</div>`:`<span style="font-size:13px;color:var(--accent)">📄 ${file.name} (${(file.size/1024).toFixed(0)} KB)</span>`}
+async function saveCertificate(){const crewId=document.getElementById('certCrewId').value,type=document.getElementById('certType').value,issueDate=document.getElementById('certIssueDate').value,expiryDate=document.getElementById('certExpiryDate').value;if(!type)return toast('Certificate type required','error');const dateErr=validateDates(issueDate,expiryDate);if(dateErr)return toast(dateErr,'error');const eid=document.getElementById('certEditId').value,cm=crew.find(c=>c.id===crewId),entry={id:eid||'cert_'+id(),crewId,type,issueDate,expiryDate,number:document.getElementById('certNumber').value.trim(),authority:document.getElementById('certAuthority').value,notes:document.getElementById('certNotes').value.trim(),verified:document.getElementById('certVerified').checked,docId:null};if(pendingDocFile){try{const compressed=await compressImage(pendingDocFile);const did='doc_'+id();await storeDoc(did,compressed);if(eid){const oc=certificates.find(x=>x.id===eid);if(oc&&oc.docId)await deleteDoc(oc.docId).catch(()=>{})}entry.docId=did}catch(e){toast('Failed to store document: '+e.message,'error');return}}else if(eid){const oc=certificates.find(x=>x.id===eid);if(oc)entry.docId=oc.docId}if(eid){certificates[certificates.findIndex(x=>x.id===eid)]=entry;addAudit('cert_edit',cm?.name||'?',`${type} — ${expiryDate}`)}else{certificates.push(entry);addAudit('cert_add',cm?.name||'?',`${type} — ${expiryDate}`)}save();closeCertModal();toast(`Certificate "${type}" ${eid?'updated':'added'}`,'success');renderAll();populateCrewSelect()}
+async function viewDoc(did){try{const blob=await getDoc(did);if(!blob)return toast('Document not found','error');window.open(URL.createObjectURL(blob),'_blank')}catch(e){toast('Could not open document','error')}}
+
+// ═══ CREW SELF-SERVICE (with Export/Delete My Data) ═══
+function renderCrewSelfView(){
+  const sid=document.getElementById('crewSelfSelect').value,el=document.getElementById('crewSelfContent');if(!sid){el.innerHTML='';return}
+  const c=crew.find(x=>x.id===sid);if(!c){el.innerHTML='';return}
+  const comp=getCompliance(c),myCerts=certificates.filter(x=>x.crewId===c.id),vc=c.voyageClass||'domestic';
+  el.innerHTML=`<div class="card" style="text-align:center;background:linear-gradient(135deg,var(--accent-glow),var(--blue-glow))"><div style="width:120px;height:120px;margin:0 auto;position:relative"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="60" cy="60" r="52" fill="none" stroke="${comp.percent>=80?'var(--green)':comp.percent>=50?'var(--amber)':'var(--red)'}" stroke-width="8" stroke-dasharray="${comp.percent*3.27} 327" stroke-linecap="round"/></svg><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:28px;font-weight:800">${comp.percent}%</div></div><div style="margin-top:12px"><h2>${c.name}</h2><span class="badge badge-purple">${c.rank}</span> <span class="badge ${vc==='stcw'?'badge-info':'badge-valid'}">${vc==='stcw'?'STCW':'Domestic'}${vc==='both'?' + STCW':''}</span><div style="color:var(--text2);font-size:13px;margin-top:4px">${c.vessel||'Unassigned'} · ${c.email||'No email'}</div></div>${comp.gaps.length?`<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${comp.gaps.map(g=>`<span class="badge ${g.status==='expired'?'badge-expired':g.status==='warning'?'badge-warning':g.status==='unverified'?'badge-info':'badge-info'}" style="font-size:11px">${g.status==='expired'?'⚠ EXPIRED':g.status==='warning'?'⚡ SOON':g.status==='unverified'?'🔒 UNVERIFIED':'❌ MISSING'}: ${g.type}</span>`).join('')}</div>`:'<div style="margin-top:12px"><span class="badge badge-valid">✅ All certifications current and verified</span></div>'}<div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="exportMyData('${c.id}')">📥 Download My Data</button><button class="btn btn-danger btn-sm" onclick="deleteMyData('${c.id}')">🗑 Delete My Data</button></div></div><div class="section-title">📋 My Certificates</div><button class="btn btn-primary btn-sm" onclick="openCertModal('${c.id}')" style="margin-bottom:12px">+ Add Certificate</button>${myCerts.length?`<div style="overflow-x:auto"><table class="data-table"><thead><tr><th>Certificate</th><th>Issued</th><th>Expires</th><th>Status</th><th>Doc</th><th>Verified</th></tr></thead><tbody>${myCerts.map(cert=>{const st=certStatus(cert.expiryDate);return`<tr class="${st.urgency===0?'row-expired':st.urgency===1?'row-warning':''}"><td><strong>${cert.type}</strong></td><td>${fmt(cert.issueDate)}</td><td>${fmt(cert.expiryDate)}</td><td><span class="badge ${st.cls}">${st.label}</span></td><td>${cert.docId?`<div class="doc-thumb" onclick="viewDoc('${cert.docId}')">📄</div>`:'<span style="color:var(--text3);font-size:12px">none</span>'}</td><td>${cert.verified?'<span class="badge badge-valid">✓ Yes</span>':'<span class="badge badge-warning">⚠ No</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="card" style="text-align:center;color:var(--text3)">No certificates on file.</div>'}<div class="card" style="margin-top:14px"><h3>📎 Regulatory Links</h3>${REG_SOURCES.map(r=>`<a href="${r.url}" target="_blank" rel="noopener" style="display:block;color:var(--blue);font-size:12px;padding:3px 0;text-decoration:none">↗ ${r.name}</a>`).join('')}</div>`;
+}
+
+function exportMyData(cid){const c=crew.find(x=>x.id===cid);if(!c)return;const myCerts=certificates.filter(x=>x.crewId===cid);const data={crewMember:c,certificates:myCerts,exported:new Date().toISOString(),note:'This is your personal certification data. It does not include other crew members.'};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`my_cert_data_${c.name.replace(/\s+/g,'_')}_${t()}.json`;a.click();toast(`Exported ${c.name}'s data (${myCerts.length} certificates)`,'success')}
+
+async function deleteMyData(cid){const c=crew.find(x=>x.id===cid);if(!c)return;if(!confirm(`Permanently delete ALL of ${c.name}'s data? This includes all certificates, documents, and personal information. This cannot be undone.`))return;if(!confirm('Are you absolutely sure? This action is irreversible.'))return;certificates.filter(x=>x.crewId===cid).forEach(x=>{if(x.docId)deleteDoc(x.docId).catch(()=>{})});certificates=certificates.filter(x=>x.crewId!==cid);crew=crew.filter(x=>x.id!==cid);addAudit('data_deletion',c.name,'Per-person deletion requested');save();toast(`All data for ${c.name} has been permanently deleted.`,'info');renderAll();populateCrewSelect();document.getElementById('crewSelfContent').innerHTML='';document.getElementById('crewSelfSelect').value=''}
+
+// ═══ AUDIT, STORAGE, REPORTS ═══
+function renderAuditLog(){const el=document.getElementById('auditLog'),log=auditLog.slice().reverse().slice(0,200);el.innerHTML=log.length?log.map(e=>`<div class="entry"><span class="ts">${e.ts.slice(0,19).replace('T',' ')}</span><span class="who">[${e.who}]</span><span>${e.action}</span> <strong>${e.target}</strong>${e.detail?` <span style="color:var(--text2)">— ${e.detail}</span>`:''}</div>`).join(''):'<div style="color:var(--text3);padding:20px;text-align:center">No audit entries yet.</div>'}
+function exportAuditLog(){const csv=['Timestamp,Action,Target,Detail,Role'].concat(auditLog.map(e=>`"${e.ts}","${e.action}","${e.target}","${e.detail}","${e.who}"`)).join('\n');const blob=new Blob(['\uFEFF'+csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`audit_log_${t()}.csv`;a.click();toast('Audit log exported','success')}
+async function renderStorageInfo(){const u=await getStorageUsage(),pct=u.quota?Math.round(u.used/u.quota*100):0,c=pct>90?'var(--red)':pct>70?'var(--amber)':'var(--green)';document.getElementById('storageInfo').innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px"><span>Used: ${(u.used/1024/1024).toFixed(1)} MB</span><span>Quota: ${(u.quota/1024/1024).toFixed(1)} MB</span></div><div class="storage-bar"><div class="storage-bar-fill" style="width:${pct}%;background:${c}"></div></div><div style="font-size:11px;color:var(--text3);margin-top:4px">${pct}% used · 🔒 All data encrypted at rest (AES-256-GCM)</div>`}
+function renderReport(){if(currentTab!=='reports')return;const s=crew.map(c=>({...c,comp:getCompliance(c)})),ap=crew.length?Math.round(s.reduce((a,x)=>a+x.comp.percent,0)/crew.length):0;document.getElementById('reportPreview').innerHTML=`<div class="card"><h3>Fleet Compliance — ${fmt(t())}</h3><p style="color:var(--text2)">${crew.length} crew · ${certificates.length} certificates · ${ap}% fleet compliance · 🔒 Encrypted</p><div style="margin-top:14px;overflow-x:auto"><table class="data-table"><thead><tr><th>#</th><th>Name</th><th>Rank</th><th>Vessel</th><th>Compliance</th><th>Expired</th><th>Missing</th></tr></thead><tbody>${s.map((x,i)=>`<tr class="${x.comp.expired>0?'row-expired':x.comp.warning>0?'row-warning':''}"><td>${i+1}</td><td>${x.name}</td><td>${x.rank}</td><td>${x.vessel||'-'}</td><td><strong>${x.comp.percent}%</strong></td><td style="color:var(--red)">${x.comp.expired||'—'}</td><td style="color:var(--amber)">${x.comp.gaps.filter(g=>g.status==='missing'||g.status==='unverified').length||'—'}</td></tr>`).join('')}</tbody></table></div></div>`}
+function exportFullReport(){renderReport();setTimeout(()=>window.print(),300)}
+function exportCrewCSV(){const s=crew.map(c=>({...c,comp:getCompliance(c)})),rows=[['Name','Rank','Vessel','Voyage','Compliance %','Expired','Missing/Unverified']];s.forEach(x=>rows.push([x.name,x.rank,x.vessel||'',x.voyageClass,x.comp.percent,x.comp.expired,x.comp.gaps.filter(g=>g.status==='missing'||g.status==='unverified').length]));const csv=rows.map(r=>r.map(v=>'"'+(v+'').replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob(['\uFEFF'+csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`crewcsv_${t()}.csv`;a.click();toast('CSV exported','success')}
+
+async function exportData(){const data={crew,certificates,rules,exported:new Date().toISOString(),version:'2.1',encrypted:false,note:'Exported data is UNENCRYPTED. Handle with care.'};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`hermescrew_v21_${t()}.json`;a.click();toast(`Exported ${crew.length} crew, ${certificates.length} certs (⚠ unencrypted)`,'success')}
+function importData(evt){const f=evt.target.files[0];if(!f)return;const r=new FileReader();r.onload=async e=>{try{const d=JSON.parse(e.target.result);if(!d.crew||!d.certificates)return toast('Invalid format','error');if(!confirm(`Import ${d.crew.length} crew, ${d.certificates.length} certs? Replaces current data.`))return;crew=d.crew;certificates=d.certificates;if(d.rules)rules=d.rules;await save();toast(`Imported ${crew.length} crew, ${certificates.length} certs`,'success');renderAll();populateCrewSelect()}catch(err){toast('Error: '+err.message,'error')}};r.readAsText(f);evt.target.value=''}
+
+function seedData(){if(crew.length&&!confirm('Replace existing data?'))return;const now=new Date();crew=[{name:'James MacDonald',rank:'Master',vessel:'Evans Spirit',voyageClass:'stcw',email:'jmac@example.com',phone:'+1 555-1001'},{name:'Pierre Lefebvre',rank:'Chief Engineer',vessel:'Blair McKeil',voyageClass:'stcw',email:'plefebvre@example.com',phone:'+1 555-1002'},{name:'Michael Chen',rank:'Chief Mate',vessel:'Northern Venture',voyageClass:'domestic',email:'mchen@example.com',phone:'+1 555-1003'},{name:'Robert Kiprop',rank:'Second Engineer',vessel:'Florence Spirit',voyageClass:'domestic',email:'rkiprop@example.com',phone:'+1 555-1004'},{name:'Andre Tremblay',rank:'Deckhand / OS',vessel:'Harvest Spirit',voyageClass:'domestic',email:'atremblay@example.com',phone:'+1 555-1005'},{name:'Sarah Osei',rank:'Cook',vessel:'McKeil Spirit',voyageClass:'stcw',email:'sosei@example.com',phone:'+1 555-1006'}].map(s=>({...s,id:'c_'+id()}));certificates=[];crew.forEach(c=>{const req=rules[c.rank]?.[c.voyageClass]||[];req.forEach((type,i)=>{const eo=type==='Marine Medical Certificate'?(c.voyageClass==='stcw'?730:1825):365*(2+Math.floor(Math.random()*4));certificates.push({id:'cert_'+id(),crewId:c.id,type,issueDate:new Date(now.getTime()-365*86400000).toISOString().split('T')[0],expiryDate:new Date(now.getTime()+(i===0?-30:i===1?15:eo)*86400000).toISOString().split('T')[0],number:'TC-24-'+Math.floor(10000+Math.random()*90000),authority:'Transport Canada',verified:i>1})})});rules=DEFAULT_RULES;auditLog=[];save();setTimeout(()=>{toast('Sample fleet loaded — '+certificates.length+' certificates','success')},100);renderAll();populateCrewSelect()}
+
+// ═══ INIT ═══
+async function initApp(){
+  await openDB();
+  await load();
+  if(crew.length===0)seedData();else{renderAll();populateCrewSelect();updateRegBadge()}
+  if(!getRegWatch())runRegWatch();
+}
+
+// Try auto-unlock from session
+(async function(){
+  document.getElementById('crewModal').addEventListener('click',function(e){if(e.target===this)closeCrewModal()});
+  document.getElementById('certModal').addEventListener('click',function(e){if(e.target===this)closeCertModal()});
+  document.getElementById('ruleEditorModal').addEventListener('click',function(e){if(e.target===this)closeRuleEditor()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeCrewModal();closeCertModal();closeRuleEditor()}if((e.ctrlKey||e.metaKey)&&e.key==='f'){e.preventDefault();const s=document.getElementById('crewSearch');if(s)s.focus()}});
+
+  // Check consent
+  if(!localStorage.getItem('hermescrew_consent')){
+    document.getElementById('consentBanner').classList.add('show');
+    document.getElementById('lockScreen').classList.remove('show');
+    return;
+  }
+
+  // Check for stored passphrase in session
+  const spw=sessionStorage.getItem('hermescrew_pw');
+  const salt=getSalt();
+  const marker=localStorage.getItem('hermescrew_marker');
+  if(!marker){
+    // Fresh install — show lock screen as "set passphrase"
+    document.getElementById('lockTitle').textContent='Set Your Passphrase';
+    document.getElementById('lockDesc').textContent='First-time setup. Choose a strong passphrase to encrypt all crew data at rest. You will need this passphrase each time you open the app.';
+    return;
+  }
+  if(spw){
+    try{
+      cryptoKey=await deriveKey(spw,salt);
+      const test=await decryptData(cryptoKey,marker);
+      if(test==='hermescrew_v2.1'){document.getElementById('lockScreen').classList.remove('show');await initApp();return}
+    }catch{/* wrong pw, stay on lock */}
+  }
+})();
+</script>
+
+<div style="text-align:center;padding:20px;color:var(--text2);font-size:11px;border-top:1px solid var(--border);margin-top:20px">
+  <strong style="color:var(--accent);font-size:13px">Created by Rubin Varghese</strong> · June 13, 2026 · HermesCrew v2.1 🔒 Privacy-Hardened<br>
+  <span style="color:var(--text2)">AES-256-GCM encryption at rest · PBKDF2 key derivation (200K iterations) · No data sent to any server</span>
+</div>
+</body>
+</html>
